@@ -29,7 +29,7 @@
 #include "std_msgs/msg/string.hpp"
 
 using namespace std::chrono_literals;
-typedef rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn CR;
+typedef rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn CReturn;
 
 class LidarNode : public rclcpp_lifecycle::LifecycleNode {
   public:
@@ -40,7 +40,7 @@ class LidarNode : public rclcpp_lifecycle::LifecycleNode {
     this->declare_parameter("port", 8888);
   }
 
-  virtual CR on_configure(const rclcpp_lifecycle::State &) {
+  virtual CReturn on_configure(const rclcpp_lifecycle::State &) {
     RCLCPP_INFO(this->get_logger(), "on_configure() is called.");
     pub_ = this->create_publisher<std_msgs::msg::String>("lifecycle_chatter", 10);
     timer_ = this->create_wall_timer(2s, std::bind(&LidarNode::publish, this));
@@ -51,10 +51,10 @@ class LidarNode : public rclcpp_lifecycle::LifecycleNode {
 
     RCLCPP_INFO(this->get_logger(), "load params ip:%s , port:%d ", ip_.c_str(), port_);
 
-    return CR::SUCCESS;
+    return CReturn::SUCCESS;
   }
 
-  virtual CR on_activate(const rclcpp_lifecycle::State &state) {
+  virtual CReturn on_activate(const rclcpp_lifecycle::State &state) {
     RCLCPP_INFO(this->get_logger(), "on_activate() is called.");
 
     RCLCPP_INFO(this->get_logger(), "connect lidar at %s:%d", ip_.c_str(), port_);
@@ -64,16 +64,16 @@ class LidarNode : public rclcpp_lifecycle::LifecycleNode {
 
     if (!is_connected) {
       RCLCPP_ERROR(this->get_logger(), "lidar connect failed !!!");
-      return CR::FAILURE;
+      return CReturn::FAILURE;
     }
 
     RCLCPP_INFO(this->get_logger(), "lidar connect success .");
     // LifecycleNode::on_activate(state);
     this->is_activated_ = true;
-    return CR::SUCCESS;
+    return CReturn::SUCCESS;
   }
 
-  virtual CR on_deactivate(const rclcpp_lifecycle::State &state) {
+  virtual CReturn on_deactivate(const rclcpp_lifecycle::State &state) {
     RCLCPP_INFO(this->get_logger(), "on_deactivate() is called.");
     LifecycleNode::on_deactivate(state);
 
@@ -82,34 +82,34 @@ class LidarNode : public rclcpp_lifecycle::LifecycleNode {
     std::this_thread::sleep_for(1s);
     this->is_activated_ = false;
 
-    return CR::SUCCESS;
+    return CReturn::SUCCESS;
   }
 
-  virtual CR on_cleanup(const rclcpp_lifecycle::State &) {
+  virtual CReturn on_cleanup(const rclcpp_lifecycle::State &) {
     timer_.reset();
     pub_.reset();
 
     RCLCPP_INFO(this->get_logger(), "on cleanup is called.");
 
-    return CR::SUCCESS;
+    return CReturn::SUCCESS;
   }
 
-  virtual CR on_shutdown(const rclcpp_lifecycle::State &state) {
+  virtual CReturn on_shutdown(const rclcpp_lifecycle::State &state) {
     RCLCPP_INFO(this->get_logger(), "on shutdown is called from state %s.", state.label().c_str());
 
     if (this->is_activated_.load()) {
       on_deactivate(state);
     }
 
-    return CR::SUCCESS;
+    return CReturn::SUCCESS;
   }
 
-  virtual CR on_error(const rclcpp_lifecycle::State &state) {
+  virtual CReturn on_error(const rclcpp_lifecycle::State &state) {
     RCLCPP_INFO(this->get_logger(), "on_error is called from state %s.", state.label().c_str());
 
     RCLCPP_INFO(this->get_logger(), "handle error");
 
-    return CR::SUCCESS;
+    return CReturn::SUCCESS;
   }
 
   private:
